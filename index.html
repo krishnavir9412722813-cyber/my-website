@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AALS GENIUS AI</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons for aesthetic icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Define the custom font and background colors */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        :root {
+            --primary-gold: #FFD700;
+            --secondary-orange: #FFA500;
+            --tertiary-silver: #C0C0C0;
+            --dark-bg: #1f2937; /* Tailwind gray-800 */
+            --chat-bubble: #374151; /* Tailwind gray-700 */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--dark-bg);
+            color: white;
+            height: 100vh;
+        }
+        
+        /* 1. Animated Gradient Background for Main App */
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .animated-gradient {
+            background: linear-gradient(-45deg, var(--primary-gold), var(--secondary-orange), var(--tertiary-silver), var(--primary-gold));
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+        }
+
+        /* 2. Chat Container Styling */
+        #chat-window {
+            height: calc(100vh - 12rem); /* Full height minus header and input area */
+            max-height: calc(100vh - 12rem);
+            overflow-y: auto;
+        }
+
+        /* Custom scrollbar for better look */
+        #chat-window::-webkit-scrollbar {
+            width: 8px;
+        }
+        #chat-window::-webkit-scrollbar-thumb {
+            background-color: var(--secondary-orange);
+            border-radius: 4px;
+        }
+        #chat-window::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 3. Thinking/Loading Emoji Styling */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .thinking-indicator {
+            animation: bounce 0.6s infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- SPLASH SCREEN (Initial Beautiful Starting Page) -->
+    <div id="splash-screen" class="fixed inset-0 bg-gray-900 flex flex-col items-center justify-center p-8 z-50 transition-opacity duration-700">
+        <div class="max-w-md w-full bg-gray-800 p-10 rounded-3xl shadow-2xl border-4 border-yellow-500 transform transition-all duration-500 scale-100 hover:scale-[1.02]">
+            <div class="text-center">
+                <h1 class="text-6xl font-extrabold mb-2" style="color: var(--primary-gold);">AALS</h1>
+                <h2 class="text-3xl font-light mb-8 text-white">GENIUS AI</h2>
+                <div class="text-gray-300 mb-10 text-lg">
+                    Your personal multi-modal assistant, ready for chat, voice, and image creation.
+                </div>
+                <!-- Start Button -->
+                <button id="start-app-button" class="w-full py-4 text-xl font-bold rounded-xl shadow-lg transition-all duration-300
+                    text-gray-900 bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-300 hover:to-orange-400 active:scale-95">
+                    START GENIUS AI
+                    <i data-lucide="sparkles" class="inline-block w-6 h-6 ml-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CHAT APPLICATION -->
+    <div id="main-app" class="hidden flex flex-col flex-1 animated-gradient">
+        
+        <!-- Header -->
+        <header class="p-4 shadow-lg sticky top-0 z-10 bg-black bg-opacity-30 backdrop-blur-sm">
+            <h1 class="text-4xl font-extrabold text-center" style="color: var(--primary-gold);">AALS</h1>
+            <h2 class="text-xl font-medium text-center text-white">GENIUS AI</h2>
+        </header>
+
+        <!-- Chat Window -->
+        <main id="chat-window" class="flex-1 p-4 space-y-4 md:px-12 lg:px-24 xl:px-48">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="max-w-xs md:max-w-md bg-gray-800 p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl shadow-md text-gray-200">
+                    Hello! I'm Genius AI, your multi-modal assistant. Try asking me a question or type `/image A detailed prompt` to generate an image!
+                </div>
+            </div>
+        </main>
+
+        <!-- Input Area -->
+        <footer class="p-4 bg-gray-900 bg-opacity-70 backdrop-blur-sm sticky bottom-0 z-10 border-t border-gray-700">
+            <div class="flex items-end space-x-2 w-full max-w-4xl mx-auto">
+                
+                <!-- Mic Button -->
+                <button id="mic-button" class="p-3 rounded-full shadow-lg transition-colors duration-200"
+                        style="background-color: var(--secondary-orange);" aria-label="Start Voice Input">
+                    <i data-lucide="mic" id="mic-icon" class="w-6 h-6 text-white"></i>
+                </button>
+
+                <!-- Input Textarea -->
+                <textarea id="user-input" class="flex-1 resize-none overflow-hidden h-12 p-3 rounded-xl bg-gray-700 text-white border-2 border-transparent focus:border-yellow-500 focus:ring-0 placeholder-gray-400 transition-all"
+                    placeholder="Type your message or /image prompt..." rows="1"></textarea>
+
+                <!-- Send Button -->
+                <button id="send-button" class="p-3 rounded-full shadow-lg transition-colors duration-200 bg-yellow-500 hover:bg-yellow-400 active:scale-95" aria-label="Send Message">
+                    <i data-lucide="send" class="w-6 h-6 text-gray-900"></i>
+                </button>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Custom Modal/Toast for temporary messages -->
+    <div id="status-modal" class="fixed bottom-20 right-4 p-3 bg-gray-800 text-white rounded-lg shadow-xl hidden transition-opacity duration-300 z-[60]"></div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment (used for a safer local run)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // ***************************************************************
+        // !!! IMPORTANT: WHEN RUNNING LOCALLY, PASTE YOUR API KEY HERE !!!
+        // You can get a Gemini API key from Google AI Studio.
+        // ***************************************************************
+        const apiKey = "AIzaSyAfPoc0mGFiIpcr4GsjQYZvDirlPRufHrg"; // <--- REPLACE THE EMPTY STRING WITH YOUR ACTUAL API KEY (e.g., "AIzaSy...")
+        
+        const CHAT_MODEL = 'gemini-2.5-flash-preview-09-2025';
+        const IMAGE_MODEL = 'imagen-3.0-generate-002';
+        const TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+        
+        let db, auth;
+        let isThinking = false;
+
+        // --- DOM Elements ---
+        const splashScreen = document.getElementById('splash-screen');
+        const mainApp = document.getElementById('main-app');
+        const startButton = document.getElementById('start-app-button');
+        const chatWindow = document.getElementById('chat-window');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const micButton = document.getElementById('mic-button');
+        const statusModal = document.getElementById('status-modal');
+
+        // Initializing Lucide Icons
+        lucide.createIcons();
+
+        // --- Utility Functions ---
+
+        /**
+         * Custom toast/modal for showing status messages instead of alerts
+         * @param {string} message 
+         * @param {number} duration 
+         */
+        function showStatus(message, duration = 3000) {
+            statusModal.textContent = message;
+            statusModal.classList.remove('hidden');
+            statusModal.style.opacity = '1';
+            setTimeout(() => {
+                statusModal.style.opacity = '0';
+                setTimeout(() => statusModal.classList.add('hidden'), 300);
+            }, duration);
+        }
+
+        /**
+         * Handles the thinking/loading state indicator
+         * @param {boolean} state 
+         */
+        function setThinking(state) {
+            isThinking = state;
+            const micIcon = document.getElementById('mic-icon');
+            const thinkingEmoji = '🤔'; // The beautiful thinking emoji requested
+
+            if (state) {
+                // Add bot thinking message to chat
+                const botMessage = createChatBubble('bot', `<span class="thinking-indicator">${thinkingEmoji} Thinking...</span>`);
+                botMessage.setAttribute('id', 'thinking-message');
+                chatWindow.appendChild(botMessage);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+                
+                // Disable input and show loader
+                userInput.disabled = true;
+                sendButton.disabled = true;
+                micButton.disabled = true;
+                micIcon.dataset.lucide = 'loader';
+                lucide.createIcons();
+                micIcon.classList.add('animate-spin');
+                micButton.style.opacity = '0.5';
+            } else {
+                // Remove thinking message
+                const thinkingMessage = document.getElementById('thinking-message');
+                if (thinkingMessage) thinkingMessage.remove();
+                
+                // Enable input and revert icons
+                userInput.disabled = false;
+                sendButton.disabled = false;
+                micButton.disabled = false;
+                micIcon.dataset.lucide = 'mic';
+                lucide.createIcons();
+                micIcon.classList.remove('animate-spin');
+                micButton.style.opacity = '1';
+                userInput.focus();
+            }
+        }
+
+        /**
+         * Converts base64 to ArrayBuffer (for audio decoding)
+         * @param {string} base64 
+         * @returns {ArrayBuffer}
+         */
+        function base64ToArrayBuffer(base64) {
+            const binary_string = window.atob(base64);
+            const len = binary_string.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary_string.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        /**
+         * Converts PCM audio data to a playable WAV blob
+         * @param {Int16Array} pcmData 
+         * @param {number} sampleRate 
+         * @returns {Blob}
+         */
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+            const blockAlign = numChannels * (bitsPerSample / 8);
+            
+            const buffer = new ArrayBuffer(44 + pcmData.byteLength);
+            const view = new DataView(buffer);
+
+            /* RIFF identifier */
+            writeString(view, 0, 'RIFF');
+            /* file length */
+            view.setUint32(4, 36 + pcmData.byteLength, true);
+            /* RIFF type */
+            writeString(view, 8, 'WAVE');
+            /* format chunk identifier */
+            writeString(view, 12, 'fmt ');
+            /* format chunk length */
+            view.setUint32(16, 16, true);
+            /* sample format (1 - PCM) */
+            view.setUint16(20, 1, true);
+            /* number of channels */
+            view.setUint16(22, numChannels, true);
+            /* sample rate */
+            view.setUint32(24, sampleRate, true);
+            /* byte rate */
+            view.setUint32(28, byteRate, true);
+            /* block align */
+            view.setUint16(32, blockAlign, true);
+            /* bits per sample */
+            view.setUint16(34, bitsPerSample, true);
+            /* data chunk identifier */
+            writeString(view, 36, 'data');
+            /* data chunk length */
+            view.setUint32(40, pcmData.byteLength, true);
+
+            // Write PCM data
+            const pcm16 = new Int16Array(buffer, 44);
+            for (let i = 0; i < pcmData.length; i++) {
+                pcm16[i] = pcmData[i];
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        /**
+         * Creates and appends a chat bubble to the chat window.
+         * @param {'user' | 'bot'} role 
+         * @param {string} content HTML string of the content (text or image)
+         * @returns {HTMLElement} The created message container
+         */
+        function createChatBubble(role, content) {
+            const isUser = role === 'user';
+            const container = document.createElement('div');
+            container.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-xs md:max-w-md p-3 rounded-xl shadow-lg text-white break-words ${
+                isUser 
+                ? 'bg-yellow-600 rounded-br-none' 
+                : 'bg-gray-800 rounded-bl-none text-gray-200'
+            }`;
+            bubble.innerHTML = content;
+            container.appendChild(bubble);
+            
+            chatWindow.appendChild(container);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            return container;
+        }
+
+        // --- Speech Recognition (Voice Input) ---
+        let recognition = null;
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                micButton.style.backgroundColor = '#FF0000'; // Red when listening
+                document.getElementById('mic-icon').dataset.lucide = 'square';
+                lucide.createIcons();
+                showStatus('Listening... speak now.');
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                userInput.value = transcript;
+                userInput.style.height = 'auto'; // Reset height
+                userInput.style.height = `${userInput.scrollHeight}px`; // Adjust height
+                handleSendMessage();
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                showStatus('Voice input failed. Try again.', 4000);
+            };
+
+            recognition.onend = () => {
+                micButton.style.backgroundColor = 'var(--secondary-orange)'; // Back to orange
+                document.getElementById('mic-icon').dataset.lucide = 'mic';
+                lucide.createIcons();
+            };
+        } else {
+            micButton.disabled = true;
+            micButton.title = 'Voice input not supported in this browser.';
+        }
+
+        micButton.addEventListener('click', () => {
+            if (isThinking) return;
+            try {
+                recognition.start();
+            } catch (e) {
+                if (e.name === 'InvalidStateError') {
+                    // Already started, stop it
+                    recognition.stop();
+                } else {
+                    console.error("Error starting recognition:", e);
+                    showStatus('Could not start voice input.', 3000);
+                }
+            }
+        });
+
+        // --- Core Gemini API Call Wrapper ---
+
+        /**
+         * Robust fetch wrapper with exponential backoff for API calls.
+         */
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            if (!apiKey) {
+                throw new Error("API Key is missing. Please check the script configuration.");
+            }
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 && i < maxRetries - 1) {
+                        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue;
+                    }
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`API call failed with status ${response.status}: ${errorText}`);
+                    }
+                    return response;
+                } catch (error) {
+                    // Only log retry attempts, not the final failure
+                    if (i < maxRetries - 1) {
+                        // console.error(`Attempt ${i + 1} failed, retrying...`);
+                    } else {
+                        throw error;
+                    }
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+
+        // --- Audio Output (TTS) ---
+
+        /**
+         * Generates audio from text using TTS API and plays it.
+         * @param {string} text The text to synthesize
+         */
+        async function speakResponse(text) {
+            const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{
+                    parts: [{ text: text }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Puck" } // Upbeat voice
+                        }
+                    }
+                },
+                model: TTS_MODEL
+            };
+
+            try {
+                const response = await fetchWithRetry(ttsUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/L16")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    // API returns signed PCM16 audio data.
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    const audio = new Audio(audioUrl);
+                    audio.play().catch(e => console.error("Audio playback error:", e));
+                } else {
+                    console.warn("TTS response did not contain valid audio data.");
+                }
+
+            } catch (error) {
+                // We don't show an error modal for failed TTS, just log
+                console.error("TTS API error:", error);
+            }
+        }
+
+
+        // --- Image Generation Logic ---
+
+        /**
+         * Calls the Imagen API to generate an image.
+         * @param {string} prompt 
+         */
+        async function generateImage(prompt) {
+            const imageUrl = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:predict?key=${apiKey}`;
+            const payload = { 
+                instances: [{ prompt: prompt }], 
+                parameters: { 
+                    "sampleCount": 1,
+                    "aspectRatio": "1:1",
+                } 
+            };
+
+            try {
+                const response = await fetchWithRetry(imageUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                    const base64Data = result.predictions[0].bytesBase64Encoded;
+                    const imgUrl = `data:image/png;base64,${base64Data}`;
+                    
+                    const htmlContent = `
+                        <div class="space-y-2">
+                            <p class="text-sm font-semibold italic text-gray-400">Image: ${prompt}</p>
+                            <img src="${imgUrl}" alt="${prompt}" class="w-full h-auto rounded-lg shadow-xl" />
+                        </div>
+                    `;
+                    createChatBubble('bot', htmlContent);
+                } else {
+                    createChatBubble('bot', "Sorry, I couldn't generate the image based on that prompt. The image model may have blocked the request.");
+                }
+            } catch (error) {
+                console.error("Image generation API error:", error);
+                createChatBubble('bot', `Image generation failed: ${error.message.includes("API Key is missing") ? "API Key required." : "Service error."}`);
+            } finally {
+                setThinking(false);
+            }
+        }
+
+        // --- Chat Generation Logic ---
+
+        /**
+         * Calls the Gemini Chat API for text response.
+         * @param {string} prompt 
+         */
+        async function generateChatResponse(prompt) {
+            const chatUrl = `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent?key=${apiKey}`;
+            const systemPrompt = "You are GENIUS AI, a helpful, enthusiastic, and concise AI assistant. Format your response using Markdown. Keep answers brief and engaging. If the user asks for an image, politely remind them to use the `/image` command.";
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            try {
+                const response = await fetchWithRetry(chatUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    const formattedText = text.replace(/\n/g, '<br>'); // Basic line break conversion
+                    createChatBubble('bot', formattedText);
+                    speakResponse(text);
+                } else {
+                    createChatBubble('bot', "I'm having trouble generating a response right now. The API returned an empty result.");
+                }
+
+            } catch (error) {
+                console.error("Chat API error:", error);
+                createChatBubble('bot', `A serious error occurred while trying to connect to the AI service: ${error.message.includes("API Key is missing") ? "API Key required." : "Check console for details."}`);
+            } finally {
+                setThinking(false);
+            }
+        }
+
+
+        // --- Event Handlers ---
+
+        function handleSendMessage() {
+            if (isThinking) return;
+
+            const prompt = userInput.value.trim();
+            if (!prompt) return;
+
+            // Check if API key is set before proceeding
+            if (!apiKey) {
+                 showStatus("API Key is missing! Please insert your key in the script to enable AI features.", 5000);
+                 console.error("API Key is missing. The application cannot communicate with the AI service.");
+                 return;
+            }
+
+            createChatBubble('user', prompt);
+            userInput.value = '';
+            userInput.style.height = '48px'; // Reset height
+            setThinking(true);
+
+            // Check for image generation command
+            if (prompt.toLowerCase().startsWith('/image')) {
+                const imagePrompt = prompt.substring('/image'.length).trim();
+                if (imagePrompt.length > 5) {
+                    generateImage(imagePrompt);
+                } else {
+                    createChatBubble('bot', "Please provide a detailed prompt after `/image` (e.g., `/image a futuristic robot city at sunset`).");
+                    setThinking(false);
+                }
+            } else {
+                // Default to chat response
+                generateChatResponse(prompt);
+            }
+        }
+
+        sendButton.addEventListener('click', handleSendMessage);
+        userInput.addEventListener('keydown', (e) => {
+            // Adjust textarea height on input
+            userInput.style.height = 'auto';
+            userInput.style.height = `${userInput.scrollHeight}px`;
+
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage();
+            }
+        });
+
+        // --- App Initialization and Firebase Setup ---
+
+        function initFirebase() {
+            // Set up console logging for Firestore debugging
+            setLogLevel('error'); // Only show errors by default
+
+            // If firebaseConfig is available (only in Canvas environment), initialize Firebase
+            if (firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    // Authenticate using the provided custom token or anonymously
+                    (async () => {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                        console.log("Firebase Auth initialized. User ID:", auth.currentUser?.uid);
+                    })();
+
+                } catch (error) {
+                    console.error("Error initializing Firebase:", error);
+                    showStatus("Error initializing database connection.", 5000);
+                }
+            } else {
+                 console.log("Firebase initialization skipped (running outside Canvas environment).");
+            }
+        }
+
+        function startGame() {
+            splashScreen.style.opacity = '0';
+            setTimeout(() => {
+                splashScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                userInput.focus();
+            }, 700);
+        }
+
+        // Add event listener to the start button
+        startButton.addEventListener('click', startGame);
+
+        // Run setup functions
+        initFirebase();
+
+        // Ensure lucide icons are created if they were loaded after the DOM content
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
